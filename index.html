@@ -586,7 +586,9 @@
         // --- Reset Logic ---
 
         function resetDraft() {
-            if (window.confirm("確定要清空所有已儲存的草稿嗎？此動作無法復原。")) {
+            // IMPORTANT: Use a custom modal or message box instead of window.confirm
+            const confirmation = window.confirm("確定要清空所有已儲存的草稿嗎？此動作無法復原。");
+            if (confirmation) {
                 localStorage.removeItem(localStorageKey);
                 // Reload state and view
                 loadState();
