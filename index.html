@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IKIGAI 自我價值探索問卷</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Noto Sans (或其他中文字體) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        /* 設定主色調和字體 */
+        :root {
+            --main-color: #166B6C;
+        }
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0fdfa; /* 輕微的薄荷綠背景 */
+        }
+        .text-main { color: var(--main-color); }
+        .bg-main { background-color: var(--main-color); }
+        .border-main { border-color: var(--main-color); }
+        .shadow-soft { box-shadow: 0 4px 10px rgba(22, 107, 108, 0.2); }
+        .shadow-card { box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06); }
+        .input-style {
+            transition: all 0.2s ease-in-out;
+            border-bottom: 2px solid #ddd;
+        }
+        .input-style:focus {
+            border-bottom: 2px solid var(--main-color);
+            box-shadow: 0 1px 3px rgba(22, 107, 108, 0.5);
+        }
+        /* Style for the fixed navigation tabs */
+        #nav-tabs button.active {
+            color: #ffffff;
+            background-color: var(--main-color);
+            box-shadow: 0 4px 10px rgba(22, 107, 108, 0.4);
+        }
+    </style>
+    <script>
+        // IKIGAI 問卷數據結構
+        const questionsData = [
+            { id: 'intro', title: '0️⃣ 歡迎', tab: '開始', description: '「這裡有一些問題，都是沒有標準答案的題目。請放輕鬆，誠實地寫下腦中閃過的第一個想法；如果現在還沒有想法，也可以寫『還沒有想法』。準備好了嗎？我們一圈一圈開始回答吧！」', fields: [
+                { id: 'nickname', label: '暱稱', type: 'text', placeholder: '請輸入暱稱 (用於檔名)', required: true },
+                { id: 'date', label: '日期', type: 'date', autoFill: true },
+                { id: 'email', label: 'Email (選填)', type: 'email', optional: true, placeholder: '你的Email' },
+            ]},
+            { id: 'love', title: '1️⃣ 第一圈：熱愛 (LOVE)', tab: '熱愛 (LOVE)', goal: '找出能讓你快樂、充滿熱情、廢寢忘食的事物。', questions: [
+                { id: 'q_love_1', prompt: '時間忘記題：做什麼事情會讓你忘記時間？', defaultFields: 3 },
+                { id: 'q_love_2', prompt: '自由時光題：如果有一整天完全自由的時間，你會選擇做什麼？', defaultFields: 3 },
+                { id: 'q_love_3', prompt: '好奇寶寶題：什麼領域或知識會讓你忍不住去鑽研？', defaultFields: 3 },
+                { id: 'q_love_4', prompt: '心情題：什麼事情能立刻改善你的心情？', defaultFields: 3 },
+            ]},
+            { id: 'good_at', title: '2️⃣ 第二圈：擅長 (GOOD AT)', tab: '擅長 (GOOD AT)', goal: '盤點你的天賦與技能，建立自信。', questions: [
+                { id: 'q_good_1', prompt: '他人肯定題：你最常收到別人對你哪方面的讚美或肯定？', defaultFields: 3 },
+                { id: 'q_good_2', prompt: '學習超車題：有沒有你學起來特別快，甚至比別人更容易掌握的技能？', defaultFields: 3 },
+                { id: 'q_good_3', prompt: '成就感來源題：最近一次讓你感到很有成就感的事情是什麼？', defaultFields: 3 },
+                { id: 'q_good_4', prompt: '小老師題：別人最常請教你什麼問題或技能？', defaultFields: 3 },
+            ]},
+            { id: 'needs', title: '3️⃣ 第三圈：世界的需求 (WORLD NEEDS)', tab: '世界需求', goal: '觀察生活、思考社會連結，把「世界」縮小為「你周遭的世界」。', questions: [
+                { id: 'q_needs_1', prompt: '小小抱怨題：你生活中最想改變或解決的「小小不滿」是什麼？', defaultFields: 3 },
+                { id: 'q_needs_2', prompt: '超能力英雄題：如果你有某種超能力來幫助你周遭的人，你會選擇哪一種能力？', defaultFields: 3 },
+                { id: 'q_needs_3', prompt: '感謝名單題：你覺得社會上哪個角色或行業最值得感謝，但常被忽略？', defaultFields: 3 },
+            ]},
+            { id: 'paid', title: '4️⃣ 第四圈：價值 (PAID FOR)', tab: '價值 (PAID FOR)', goal: '連結現實世界的價值與服務。', questions: [
+                { id: 'q_paid_1', prompt: '小小幫手題：你目前做過哪些能幫助到別人，並且別人願意付錢給你來做的「小事」？', defaultFields: 3 },
+                { id: 'q_paid_2', prompt: '職業想像題：在不考慮薪資的前提下，你最想從事的三個職業是什麼？', defaultFields: 3 },
+            ]},
+            { id: 'summary', title: '5️⃣ 總結 (SUMMARY)', tab: '總結', questions: [
+                { id: 'q_summary_1', prompt: '未來想像題：用一句話描述「未來的你」。', defaultFields: 1 },
+            ]},
+            { id: 'preview', title: '🧾 預覽與下載', tab: '預覽' }
+        ];
+
+        const localStorageKey = 'ikigai.answers.v1';
+        let currentState = {
+            view: 'intro', // current view id
+            answers: {}
+        };
+        let appContainer;
+        let navTabsContainer;
+        let contentContainer;
+        let bottomNav;
+
+        // --- Utility Functions ---
+
+        /** 取得當前日期，格式為 YYYY-MM-DD */
+        function getTodayDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        /** 格式化日期，用於檔名 (YYYYMMDD) */
+        function formatFilenameDate(dateStr) {
+            const date = dateStr ? new Date(dateStr) : new Date();
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}${month}${day}`;
+        }
+
+        /** 從 localStorage 加載狀態 */
+        function loadState() {
+            const savedState = localStorage.getItem(localStorageKey);
+            if (savedState) {
+                try {
+                    const loadedAnswers = JSON.parse(savedState);
+                    currentState.answers = loadedAnswers;
+                } catch (e) {
+                    console.error("無法解析儲存的狀態，將使用空狀態。", e);
+                    currentState.answers = {};
+                }
+            }
+            // 確保基本欄位存在
+            if (!currentState.answers.intro) {
+                currentState.answers.intro = {};
+            }
+            // 確保日期被自動填充
+            if (!currentState.answers.intro.date) {
+                currentState.answers.intro.date = getTodayDate();
+            }
+
+            // 確保所有問答題的答案結構是陣列
+            questionsData.forEach(section => {
+                if (section.questions) {
+                    section.questions.forEach(q => {
+                        if (!currentState.answers[q.id] || !Array.isArray(currentState.answers[q.id])) {
+                            // 初始化為預設數量（至少1個）的空字串
+                            const initialAnswers = new Array(q.defaultFields || 1).fill('');
+                            currentState.answers[q.id] = initialAnswers;
+                        } else {
+                             // 如果已經是陣列，確保長度至少為1
+                             if (currentState.answers[q.id].length === 0) {
+                                currentState.answers[q.id].push('');
+                             }
+                        }
+                    });
+                }
+            });
+        }
+
+        /** 將狀態儲存到 localStorage */
+        function saveState() {
+            try {
+                localStorage.setItem(localStorageKey, JSON.stringify(currentState.answers));
+            } catch (e) {
+                console.error("無法儲存狀態到 localStorage。", e);
+            }
+        }
+
+        // --- State Management ---
+
+        /** 處理 intro 頁面的輸入變更 */
+        function handleIntroInputChange(event) {
+            const { name, value } = event.target;
+            if (currentState.answers.intro) {
+                currentState.answers.intro[name] = value;
+            }
+            saveState();
+        }
+
+        /** 處理問答題的輸入變更 */
+        function handleQuestionInputChange(event) {
+            const { name, value } = event.target; // name format: q_id-index
+            const [qId, indexStr] = name.split('-');
+            const index = parseInt(indexStr);
+
+            if (currentState.answers[qId] && Array.isArray(currentState.answers[qId])) {
+                currentState.answers[qId][index] = value;
+            } else {
+                // Should not happen if loadState initializes correctly
+                currentState.answers[qId] = [];
+                currentState.answers[qId][index] = value;
+            }
+            saveState();
+        }
+
+        // --- Dynamic Field Management ---
+
+        /** 新增一個回答欄位 */
+        function addAnswerField(qId) {
+            if (currentState.answers[qId] && Array.isArray(currentState.answers[qId])) {
+                currentState.answers[qId].push('');
+            }
+            saveState();
+            // Re-render the specific question container
+            const questionElement = document.getElementById(`q-container-${qId}`);
+            if (questionElement) {
+                const questionData = questionsData.flatMap(s => s.questions || []).find(q => q.id === qId);
+                questionElement.innerHTML = renderQuestionFields(qId, questionData.prompt);
+                // Re-attach event listeners via delegation
+                contentContainer.addEventListener('input', delegateInputListeners);
+                contentContainer.addEventListener('click', delegateClickListeners);
+            }
+        }
+
+        /** 移除一個回答欄位 */
+        function removeAnswerField(qId, indexToRemove) {
+            if (currentState.answers[qId] && Array.isArray(currentState.answers[qId])) {
+                if (currentState.answers[qId].length > 1) {
+                    currentState.answers[qId].splice(indexToRemove, 1);
+                } else {
+                    // Do not remove if only one field left (minimum 1 rule)
+                    return;
+                }
+            }
+            saveState();
+            // Re-render the specific question container
+            const questionElement = document.getElementById(`q-container-${qId}`);
+            if (questionElement) {
+                const questionData = questionsData.flatMap(s => s.questions || []).find(q => q.id === qId);
+                questionElement.innerHTML = renderQuestionFields(qId, questionData.prompt);
+                // Re-attach event listeners via delegation
+                contentContainer.addEventListener('input', delegateInputListeners);
+                contentContainer.addEventListener('click', delegateClickListeners);
+            }
+        }
+
+        // --- Rendering Helpers ---
+
+        /** 渲染單一問題的動態欄位 */
+        function renderQuestionFields(qId, prompt) {
+            const answers = currentState.answers[qId] || [''];
+            const isSummary = qId === 'q_summary_1';
+
+            const fieldsHtml = answers.map((answer, index) => `
+                <div class="flex items-center space-x-2 mb-2">
+                    <span class="text-main font-bold w-6 flex-shrink-0 text-right pr-1">${index + 1}.</span>
+                    <input
+                        type="text"
+                        name="${qId}-${index}"
+                        value="${answer.replace(/"/g, '&quot;')}"
+                        placeholder="${isSummary ? '用一句話描述未來的你' : '寫下你的回答'}"
+                        class="input-style flex-grow p-2 rounded-lg border border-gray-300 focus:outline-none text-base"
+                        oninput="handleQuestionInputChange(event)"
+                    >
+                    ${answers.length > 1 ? `
+                        <button type="button" data-action="remove-field" data-qid="${qId}" data-index="${index}"
+                            class="text-gray-400 hover:text-red-500 p-2 rounded-full transition duration-150" title="移除欄位">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 000 2h6a1 1 0 100-2H7z" clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    ` : '<div class="w-9 flex-shrink-0"></div>'}
+                </div>
+            `).join('');
+
+            return `
+                <div id="q-container-${qId}" class="mb-6 bg-white p-5 rounded-xl shadow-card">
+                    <p class="font-semibold text-gray-700 mb-3">${prompt}</p>
+                    <div id="fields-${qId}">${fieldsHtml}</div>
+                    <button type="button" data-action="add-field" data-qid="${qId}"
+                        class="mt-3 text-main font-medium flex items-center hover:opacity-80 transition duration-150 p-2 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd" />
+                        </svg>
+                        新增一項回答
+                    </button>
+                </div>
+            `;
+        }
+
+
+        // --- Render Functions (Views) ---
+
+        function renderIntro() {
+            const introData = questionsData.find(d => d.id === 'intro');
+            const answers = currentState.answers.intro || {};
+            
+            // Set the date field default value if not set
+            if (!answers.date) {
+                answers.date = getTodayDate();
+            }
+
+            const fieldsHtml = introData.fields.map(field => `
+                <div class="mb-4">
+                    <label for="${field.id}" class="block text-sm font-medium text-gray-700 mb-1">
+                        ${field.label} ${field.required ? '<span class="text-red-500">*</span>' : ''}
+                    </label>
+                    <input
+                        type="${field.type}"
+                        id="${field.id}"
+                        name="${field.id}"
+                        value="${answers[field.id] || (field.autoFill ? getTodayDate() : '')}"
+                        placeholder="${field.placeholder || ''}"
+                        class="input-style w-full p-3 rounded-lg border border-gray-300 focus:outline-none text-base"
+                        oninput="handleIntroInputChange(event)"
+                        ${field.required ? 'required' : ''}
+                    >
+                </div>
+            `).join('');
+
+            contentContainer.innerHTML = `
+                <div class="max-w-xl mx-auto p-4 md:p-8">
+                    <h1 class="text-2xl md:text-3xl font-bold text-main mb-4">${introData.title}</h1>
+                    <div class="bg-white p-6 rounded-xl shadow-soft">
+                        <p class="text-xl font-semibold text-gray-700 mb-4">自我價值探索問卷（IKIGAI 框架）</p>
+                        <p class="text-gray-600 mb-6 leading-relaxed">${introData.description}</p>
+                        ${fieldsHtml}
+                    </div>
+                </div>
+            `;
+
+            bottomNav.innerHTML = `
+                <div class="flex justify-end p-4">
+                    <button onclick="changeView('love')"
+                        class="bg-main text-white py-3 px-6 rounded-xl font-bold hover:opacity-90 transition duration-150 shadow-lg whitespace-nowrap">
+                        開始作答
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderQuestionSection(sectionId) {
+            const section = questionsData.find(d => d.id === sectionId);
+            if (!section || !section.questions) return;
+
+            const questionsHtml = section.questions.map(q => `
+                <div id="q-container-${q.id}">
+                    ${renderQuestionFields(q.id, q.prompt)}
+                </div>
+            `).join('');
+
+            contentContainer.innerHTML = `
+                <div class="max-w-xl mx-auto p-4 md:p-8">
+                    <h2 class="text-2xl font-bold text-main mb-2">${section.title}</h2>
+                    <p class="text-gray-600 mb-6 italic">${section.goal}</p>
+                    ${questionsHtml}
+                </div>
+            `;
+            updateBottomNav(sectionId);
+        }
+
+        function renderPreview() {
+            const answers = currentState.answers;
+            const intro = answers.intro || {};
+            const sections = questionsData.filter(d => d.questions);
+
+            // Intro details
+            let previewHtml = `
+                <div class="bg-white p-6 rounded-xl shadow-soft mb-8">
+                    <h2 class="text-xl font-bold text-main mb-4">基本資料</h2>
+                    <p class="mb-2"><strong class="font-semibold text-gray-700">暱稱：</strong> ${intro.nickname || '未填寫'}</p>
+                    <p class="mb-2"><strong class="font-semibold text-gray-700">日期：</strong> ${intro.date || '未填寫'}</p>
+                    <p class="mb-2"><strong class="font-semibold text-gray-700">Email：</strong> ${intro.email || '未填寫'}</p>
+                </div>
+            `;
+
+            // Question sections
+            sections.forEach(section => {
+                previewHtml += `
+                    <div class="bg-white p-6 rounded-xl shadow-card mb-6">
+                        <h3 class="text-lg font-bold text-main mb-4">${section.title}</h3>
+                `;
+                section.questions.forEach(q => {
+                    const qAnswers = answers[q.id] || [];
+                    const filledAnswers = qAnswers.filter(a => a.trim() !== '');
+                    
+                    previewHtml += `
+                        <div class="mb-4">
+                            <p class="font-semibold text-gray-700 mb-1">${q.prompt}</p>
+                            <ul class="list-disc list-inside ml-2 text-gray-600">
+                                ${filledAnswers.length > 0
+                                    ? filledAnswers.map(a => `<li class="ml-4">${a}</li>`).join('')
+                                    : '<li class="italic text-gray-400">尚未填寫</li>'
+                                }
+                            </ul>
+                        </div>
+                    `;
+                });
+                previewHtml += `</div>`;
+            });
+
+
+            contentContainer.innerHTML = `
+                <div class="max-w-xl mx-auto p-4 md:p-8">
+                    <h1 class="text-2xl md:text-3xl font-bold text-main mb-4">🧾 預覽您的 IKIGAI 反思</h1>
+                    <div class="text-sm bg-yellow-100 border border-yellow-300 text-yellow-800 p-3 rounded-lg mb-6">
+                        尚未填完也可以下載喔！
+                    </div>
+                    ${previewHtml}
+                </div>
+            `;
+            updateBottomNav('preview');
+        }
+
+        // --- Navigation Logic ---
+
+        function getSectionIndex(viewId) {
+            return questionsData.findIndex(d => d.id === viewId);
+        }
+
+        function changeView(newViewId) {
+            currentState.view = newViewId;
+            renderView(newViewId);
+            updateNavTabs(newViewId);
+            window.scrollTo(0, 0); // Scroll to top on navigation
+        }
+
+        function renderView(viewId) {
+            // Clear all event listeners before rendering new content
+            contentContainer.removeEventListener('input', delegateInputListeners);
+            contentContainer.removeEventListener('click', delegateClickListeners);
+
+            if (viewId === 'intro') {
+                renderIntro();
+            } else if (viewId === 'preview') {
+                renderPreview();
+            } else if (questionsData.find(d => d.id === viewId && d.questions)) {
+                renderQuestionSection(viewId);
+                // Attach event listeners for dynamic fields and inputs
+                contentContainer.addEventListener('input', delegateInputListeners);
+                contentContainer.addEventListener('click', delegateClickListeners);
+            }
+        }
+
+        function updateNavTabs(activeId) {
+            if (!navTabsContainer) return;
+
+            navTabsContainer.innerHTML = questionsData
+                .filter(d => d.tab) // Only show items with a tab title
+                .map(d => `
+                    <button onclick="changeView('${d.id}')"
+                        class="px-4 py-2 text-sm font-medium rounded-full transition duration-150 whitespace-nowrap
+                        ${d.id === activeId ? 'active' : 'text-main hover:bg-teal-50'}">
+                        ${d.tab}
+                    </button>
+                `).join('');
+        }
+
+        function updateBottomNav(currentId) {
+            const index = getSectionIndex(currentId);
+            const prevSection = index > 0 ? questionsData[index - 1] : null;
+            const nextSection = index < questionsData.length - 1 ? questionsData[index + 1] : null;
+
+            let prevBtn = '';
+            let nextBtn = '';
+
+            if (prevSection && prevSection.id !== 'intro') { // Intro uses special '開始作答' button
+                prevBtn = `<button onclick="changeView('${prevSection.id}')"
+                            class="bg-white text-main border border-main py-3 px-6 rounded-xl font-bold hover:bg-teal-50 transition duration-150 shadow-md">
+                            上一頁 (${prevSection.tab})
+                        </button>`;
+            } else if (prevSection && prevSection.id === 'intro') {
+                prevBtn = `<button onclick="changeView('${prevSection.id}')"
+                            class="bg-white text-main border border-main py-3 px-6 rounded-xl font-bold hover:bg-teal-50 transition duration-150 shadow-md">
+                            返回基本資料
+                        </button>`;
+            }
+
+            if (nextSection) {
+                if (nextSection.id === 'preview') {
+                    nextBtn = `<button onclick="changeView('preview')"
+                                class="bg-main text-white py-3 px-6 rounded-xl font-bold hover:opacity-90 transition duration-150 shadow-lg whitespace-nowrap">
+                                直接跳到預覽 ➡️
+                            </button>`;
+                } else {
+                    nextBtn = `<button onclick="changeView('${nextSection.id}')"
+                                class="bg-main text-white py-3 px-6 rounded-xl font-bold hover:opacity-90 transition duration-150 shadow-lg whitespace-nowrap">
+                                下一頁 (${nextSection.tab})
+                            </button>`;
+                }
+            }
+
+            if (currentId === 'preview') {
+                bottomNav.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between items-center w-full space-y-3 sm:space-y-0 sm:space-x-4 p-4 max-w-xl mx-auto">
+                        <button onclick="changeView('summary')"
+                            class="w-full sm:w-auto text-main py-3 px-6 rounded-xl font-bold border border-transparent hover:border-main transition duration-150">
+                            返回修改
+                        </button>
+                        <div class="flex space-x-3 w-full sm:w-auto">
+                            <button onclick="downloadJSON()"
+                                class="flex-grow sm:flex-grow-0 bg-white text-main border border-main py-3 px-6 rounded-xl font-bold hover:bg-teal-50 transition duration-150">
+                                匯出 JSON
+                            </button>
+                            <button onclick="downloadTXT()"
+                                class="flex-grow sm:flex-grow-0 bg-main text-white py-3 px-6 rounded-xl font-bold hover:opacity-90 transition duration-150 shadow-lg">
+                                下載 TXT
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                bottomNav.innerHTML = `
+                    <div class="flex justify-between items-center w-full p-4 max-w-xl mx-auto">
+                        <div>${prevBtn}</div>
+                        <div>${nextBtn}</div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- Delegation Listeners ---
+        function delegateInputListeners(event) {
+            // Re-apply the specific handler logic
+            handleQuestionInputChange(event);
+        }
+        function delegateClickListeners(event) {
+            const target = event.target.closest('button[data-action]');
+            if (!target) return;
+
+            const action = target.getAttribute('data-action');
+            const qId = target.getAttribute('data-qid');
+
+            if (action === 'add-field') {
+                addAnswerField(qId);
+            } else if (action === 'remove-field') {
+                const index = parseInt(target.getAttribute('data-index'));
+                removeAnswerField(qId, index);
+            }
+        }
+
+        // --- Download Logic ---
+
+        /** 產生 TXT 格式的內容 */
+        function generateTXT() {
+            const answers = currentState.answers;
+            const intro = answers.intro || {};
+            const sections = questionsData.filter(d => d.questions);
+
+            let txtContent = `自我價值探索問卷（IKIGAI 框架）\n`;
+            txtContent += `\n--- 基本資料 ---\n`;
+            txtContent += `暱稱：${intro.nickname || '未填寫'}\n`;
+            txtContent += `日期：${intro.date || '未填寫'}\n`;
+            txtContent += `Email：${intro.email || '未填寫'}\n`;
+
+            sections.forEach(section => {
+                txtContent += `\n--- ${section.title} ---\n`;
+                if (section.goal) {
+                    txtContent += `目標：${section.goal}\n`;
+                }
+
+                section.questions.forEach(q => {
+                    const qAnswers = answers[q.id] || [];
+                    const filledAnswers = qAnswers.filter(a => a.trim() !== '');
+
+                    txtContent += `\n[${q.prompt}]\n`;
+                    if (filledAnswers.length > 0) {
+                        filledAnswers.forEach((a, index) => {
+                            txtContent += `${index + 1}. ${a}\n`;
+                        });
+                    } else {
+                        txtContent += `(尚未填寫)\n`;
+                    }
+                });
+            });
+
+            return txtContent;
+        }
+
+        /** 下載文件 */
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadTXT() {
+            const txtContent = generateTXT();
+            const nickname = (currentState.answers.intro?.nickname || 'student').trim().replace(/[^a-zA-Z0-9\u4e00-\u9fa5_]/g, ''); // Basic cleanup for filename
+            const dateStr = formatFilenameDate(currentState.answers.intro?.date);
+            const filename = `${nickname || 'student'}_${dateStr}.txt`;
+
+            downloadFile(txtContent, filename, 'text/plain;charset=utf-8');
+        }
+
+        function downloadJSON() {
+            const jsonContent = JSON.stringify(currentState.answers, null, 2);
+            const nickname = (currentState.answers.intro?.nickname || 'student').trim().replace(/[^a-zA-Z0-9\u4e00-\u9fa5_]/g, '');
+            const dateStr = formatFilenameDate(currentState.answers.intro?.date);
+            const filename = `${nickname || 'student'}_${dateStr}.json`;
+
+            downloadFile(jsonContent, filename, 'application/json;charset=utf-8');
+        }
+
+        // --- Reset Logic ---
+
+        function resetDraft() {
+            if (window.confirm("確定要清空所有已儲存的草稿嗎？此動作無法復原。")) {
+                localStorage.removeItem(localStorageKey);
+                // Reload state and view
+                loadState();
+                changeView('intro');
+                document.getElementById('reset-message').classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('reset-message').classList.add('hidden');
+                }, 3000);
+            }
+        }
+
+        // --- Initialization ---
+
+        window.onload = function() {
+            appContainer = document.getElementById('app-container');
+            navTabsContainer = document.getElementById('nav-tabs');
+            contentContainer = document.getElementById('content-container');
+            bottomNav = document.getElementById('bottom-nav');
+
+            loadState();
+            changeView(currentState.view); // Start with the last view or 'intro'
+        };
+    </script>
+</head>
+<body class="min-h-screen pb-20">
+    <!-- 固定頂部導航欄 -->
+    <div id="nav-bar" class="sticky top-0 z-10 bg-white shadow-md">
+        <div id="nav-tabs" class="max-w-xl mx-auto p-2 flex space-x-2 overflow-x-auto whitespace-nowrap">
+            <!-- Tabs generated by JS -->
+        </div>
+    </div>
+
+    <!-- 主應用程式容器 -->
+    <div id="app-container" class="min-h-screen">
+        <!-- 內容區域 -->
+        <div id="content-container" class="min-h-[500px] transition-opacity duration-300">
+            <!-- Content generated by JS -->
+        </div>
+    </div>
+
+    <!-- 固定底部導航和控制 -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-10">
+        <div id="bottom-nav">
+            <!-- Navigation buttons generated by JS -->
+        </div>
+    </div>
+
+    <!-- 底部資訊與控制 -->
+    <div class="text-center p-4 text-xs text-gray-500 max-w-xl mx-auto mt-4">
+        <div class="flex justify-center items-center mb-2 space-x-4">
+            <button onclick="resetDraft()" class="text-red-500 hover:text-red-600 font-medium transition duration-150">
+                清空草稿 (重置)
+            </button>
+            <span id="reset-message" class="text-green-600 hidden">草稿已清空！</span>
+        </div>
+        <p class="mb-2">
+            ⚠️ 本頁所有資料皆在你的瀏覽器中處理，不會上傳到伺服器。
+        </p>
+        <p>
+            延伸資源：
+            <a href="https://notebooklm.google.com/notebook/5f53f2f5-128f-473e-8d7e-96bf5805b8d2?authuser=1" target="_blank" rel="noopener noreferrer" class="text-main hover:underline font-medium">
+                以問卷發現對應台灣大學學群 / 專業探索（NotebookLM）
+            </a>
+        </p>
+    </div>
+</body>
+</html>
